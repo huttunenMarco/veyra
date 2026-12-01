@@ -18,7 +18,7 @@ const listQuery = z.object({
   deliveryStatus: z.enum(['delivered', 'failed', 'pending']).optional(),
 });
 
-async function listEvents(orgId: string, q: z.infer<typeof listQuery> & { id?: string }) {
+export async function listEvents(orgId: string, q: z.infer<typeof listQuery> & { id?: string }) {
   const where: SQL[] = [eq(schema.events.organizationId, orgId)];
   if (q.id) where.push(eq(schema.events.id, q.id));
   if (q.cursor) where.push(lt(schema.events.occurredAt, new Date(q.cursor)));

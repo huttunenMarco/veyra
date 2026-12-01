@@ -62,6 +62,7 @@ export function ApiPage() {
               title="Home Assistant (configuration.yaml)"
               code={`sensor:\n  - platform: rest\n    name: Veyra ${sensors.data?.[0]?.name ?? 'sensor'}\n    resource: ${origin}/api/v1/sensors/${sensorId}/state\n    value_template: "{{ value_json.valueLabel }}"\n    scan_interval: 60`}
             />
+            <Example title="Fråga Claude (MCP), t.ex. &quot;står bilen på uppfarten?&quot;" code={`claude mcp add --transport http veyra ${origin}/mcp`} />
             <p className="text-xs text-muted-foreground">
               Fullständig specifikation: <a className="text-primary hover:underline" href="/api/v1/openapi.json">/api/v1/openapi.json</a>
             </p>

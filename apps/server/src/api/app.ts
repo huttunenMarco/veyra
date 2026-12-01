@@ -4,6 +4,7 @@ import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { config } from '../config';
 import { AppError } from '../lib/errors';
+import { mcpRoutes } from './mcp';
 import { registerOpenApi } from './openapi';
 import { agentRoutes } from './routes/agents';
 import { automationRoutes } from './routes/automations';
@@ -70,6 +71,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   eventRoutes(app);
   agentRoutes(app);
   settingsRoutes(app);
+  mcpRoutes(app);
   registerOpenApi(app);
 
   return app;

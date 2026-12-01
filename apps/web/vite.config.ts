@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => {
       port: 5180,
       strictPort: true,
       // Same-origin API in development: cookies and images just work.
-      proxy: { '/api/v1': { target: api }, '/api/docs': { target: api }, '/agent/v1': { target: api } },
+      proxy: { '/api/v1': { target: api }, '/api/docs': { target: api }, '/agent/v1': { target: api }, '/mcp': { target: api } },
     },
   };
 });

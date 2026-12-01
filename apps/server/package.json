@@ -12,6 +12,9 @@
     "start": "tsx --env-file-if-exists=../../.env src/main.ts"
   },
   "dependencies": {
+    "@fastify/static": "^8.2.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@veyra/capture": "workspace:*",
     "@veyra/shared": "workspace:*",
     "bullmq": "^5.61.0",
     "drizzle-orm": "^0.44.6",
@@ -20,11 +23,9 @@
     "nodemailer": "^7.0.9",
     "postgres": "^3.4.7",
     "sharp": "^0.34.4",
+    "tsx": "^4.20.6",
     "undici": "^7.16.0",
-    "zod": "^4.1.12",
-    "@veyra/capture": "workspace:*",
-    "@fastify/static": "^8.2.0",
-    "tsx": "^4.20.6"
+    "zod": "^4.1.12"
   },
   "devDependencies": {
     "@types/node": "^22.18.0",

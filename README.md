@@ -45,6 +45,16 @@ curl http://<server>:8080/api/v1/sensors/<id>/state
 
 Docs at `/api/docs`. The *API* page in the app has more examples, including Home Assistant.
 
+## Ask Claude (MCP)
+
+Veyra has a built-in MCP server, so you can ask Claude things like *"is my car in the driveway?"*. It uses the latest analysis if it is recent (under 5 minutes) and otherwise takes a new picture.
+
+```bash
+claude mcp add --transport http veyra http://<server>:8080/mcp
+```
+
+Tools: `list_sensors`, `get_sensor_state`, `get_snapshot` (shows Claude the image) and `recent_events`. For Claude Desktop, use `npx mcp-remote http://<server>:8080/mcp` as the command.
+
 ## Security
 
 **There is no login:** anyone who can reach port 8080 can use Veyra. Keep it on your home network, and use a VPN (e.g. Tailscale) for remote access. Camera passwords and keys are encrypted at rest. Only snapshots are stored, never video. Images are sent to OpenAI for analysis.

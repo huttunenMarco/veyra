@@ -42,6 +42,17 @@ export function publicState(sensor: Sensor, state: State | null) {
   };
 }
 
+/** Captures a new frame and analyzes the sensor on it. */
+export async function analyzeNow(orgId: string, sensorId: string) {
+  const sensor = await loadSensor(orgId, sensorId);
+  const camera = await loadCamera(orgId, sensor.cameraId);
+  const frame = await captureNow(camera, 'manual');
+  await db.update(schema.sensors).set({ lastAnalysisRequestedAt: new Date() }).where(eq(schema.sensors.id, sensor.id));
+  const observation = await analyzeSensorFrame(sensor.id, frame.id);
+  const [state] = await db.select().from(schema.sensorStates).where(eq(schema.sensorStates.sensorId, sensor.id));
+  return { observation, state: publicState(sensor, state ?? null), frameId: frame.id };
+}
+
 export async function sensorsWithState(orgId: string, filter: { cameraId?: string } = {}) {
   const where: SQL[] = [eq(schema.sensors.organizationId, orgId)];
   if (filter.cameraId) where.push(eq(schema.sensors.cameraId, filter.cameraId));
@@ -165,13 +176,7 @@ export function sensorRoutes(app: FastifyInstance) {
   });
 
   route(app, { method: 'POST', url: '/api/v1/sensors/:id/analyze', summary: 'Analysera nu (ny bild)', tag: 'Sensorer' }, async ({ auth, params }) => {
-    const sensor = await loadSensor(auth.organizationId, uuidParam(params));
-    const camera = await loadCamera(auth.organizationId, sensor.cameraId);
-    const frame = await captureNow(camera, 'manual');
-    await db.update(schema.sensors).set({ lastAnalysisRequestedAt: new Date() }).where(eq(schema.sensors.id, sensor.id));
-    const observation = await analyzeSensorFrame(sensor.id, frame.id);
-    const [state] = await db.select().from(schema.sensorStates).where(eq(schema.sensorStates.sensorId, sensor.id));
-    return { observation, state: publicState(sensor, state ?? null), frameId: frame.id };
+    return analyzeNow(auth.organizationId, uuidParam(params));
   });
 
   route(app, { method: 'GET', url: '/api/v1/sensors/:id/state', summary: 'Aktuellt bekräftat tillstånd', tag: 'Sensorer' }, async ({ auth, params }) => {
