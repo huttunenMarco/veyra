@@ -1,5 +1,7 @@
 # Development only: Postgres and Redis for `pnpm dev`.
 #   pnpm dev:db
+# Own project name, so it can run next to `docker compose up` without taking over its containers.
+name: veyra-dev
 services:
   postgres:
     image: postgres:16-alpine
