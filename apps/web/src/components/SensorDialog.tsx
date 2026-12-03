@@ -3,7 +3,7 @@ import { ChevronDown, FlaskConical, Plus, Sparkles, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { formatSensorValue, sensorInputSchema, type OutputType, type SensorValue } from '@veyra/shared';
+import { formatSensorValue, sensorInputSchema, type ChangeDetectionLevel, type OutputType, type SensorValue } from '@veyra/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -63,6 +63,7 @@ interface FormValues {
   description: string;
   includeFullImageContext: boolean;
   useExamples: boolean;
+  changeDetection: ChangeDetectionLevel;
   requiredConsecutive: number;
   unavailableAfter: number;
   uncertainAfter: number;
@@ -124,6 +125,7 @@ export function SensorDialog({
     description: sensor?.description ?? '',
     includeFullImageContext: sensor?.includeFullImageContext ?? false,
     useExamples: sensor?.useExamples ?? true,
+    changeDetection: sensor?.changeDetection ?? 'normal',
     requiredConsecutive: sensor?.stabilization.requiredConsecutive ?? 2,
     unavailableAfter: sensor?.stabilization.unavailableAfter ?? 3,
     uncertainAfter: sensor?.stabilization.uncertainAfter ?? 3,
@@ -161,6 +163,7 @@ export function SensorDialog({
     intervalSeconds: Number(values.intervalSeconds),
     includeFullImageContext: values.includeFullImageContext,
     useExamples: values.useExamples,
+    changeDetection: values.changeDetection,
     enabled: values.enabled,
     stabilization: {
       requiredConsecutive: Number(values.requiredConsecutive),
@@ -399,6 +402,17 @@ export function SensorDialog({
                   </Field>
                   <Field label="Inaktuell efter (sekunder)" hint="Tomt = 3 × intervallet">
                     <Input type="number" min={30} placeholder="auto" {...register('staleAfterSeconds')} />
+                  </Field>
+                  <Field
+                    label="Hoppa över AI när bilden inte ändrats"
+                    hint="Jämför bilden gratis med den senast analyserade och återanvänder svaret om inget hänt. Analyseras ändå minst en gång i timmen."
+                    className="sm:col-span-2"
+                  >
+                    <Select {...register('changeDetection')}>
+                      <option value="normal">På (rekommenderas)</option>
+                      <option value="sensitive">På, känslig – för små saker i en stor ruta</option>
+                      <option value="off">Av – analysera alltid med AI</option>
+                    </Select>
                   </Field>
                   <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 sm:col-span-2">
                     <span className="text-sm">

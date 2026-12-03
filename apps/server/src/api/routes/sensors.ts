@@ -42,13 +42,13 @@ export function publicState(sensor: Sensor, state: State | null) {
   };
 }
 
-/** Captures a new frame and analyzes the sensor on it. */
-export async function analyzeNow(orgId: string, sensorId: string) {
+/** Captures a new frame and analyzes the sensor on it. `force` skips the change check. */
+export async function analyzeNow(orgId: string, sensorId: string, opts: { force?: boolean } = {}) {
   const sensor = await loadSensor(orgId, sensorId);
   const camera = await loadCamera(orgId, sensor.cameraId);
   const frame = await captureNow(camera, 'manual');
   await db.update(schema.sensors).set({ lastAnalysisRequestedAt: new Date() }).where(eq(schema.sensors.id, sensor.id));
-  const observation = await analyzeSensorFrame(sensor.id, frame.id);
+  const observation = await analyzeSensorFrame(sensor.id, frame.id, { force: opts.force });
   const [state] = await db.select().from(schema.sensorStates).where(eq(schema.sensorStates.sensorId, sensor.id));
   return { observation, state: publicState(sensor, state ?? null), frameId: frame.id };
 }
@@ -143,6 +143,7 @@ export function sensorRoutes(app: FastifyInstance) {
         intervalSeconds: sensor.intervalSeconds,
         includeFullImageContext: sensor.includeFullImageContext,
         useExamples: sensor.useExamples,
+        changeDetection: sensor.changeDetection,
         enabled: sensor.enabled,
         stabilization: sensor.stabilization,
         ...body,
@@ -176,7 +177,7 @@ export function sensorRoutes(app: FastifyInstance) {
   });
 
   route(app, { method: 'POST', url: '/api/v1/sensors/:id/analyze', summary: 'Analysera nu (ny bild)', tag: 'Sensorer' }, async ({ auth, params }) => {
-    return analyzeNow(auth.organizationId, uuidParam(params));
+    return analyzeNow(auth.organizationId, uuidParam(params), { force: true });
   });
 
   route(app, { method: 'GET', url: '/api/v1/sensors/:id/state', summary: 'Aktuellt bekräftat tillstånd', tag: 'Sensorer' }, async ({ auth, params }) => {
@@ -292,7 +293,7 @@ export function sensorRoutes(app: FastifyInstance) {
       if (!row) throw notFound('Observationen');
       if (!row.frame || row.frame.deletedAt) throw badRequest('Bilden till observationen finns inte längre kvar');
       const copy = await duplicateFrame(row.frame);
-      const observation = await analyzeSensorFrame(row.obs.sensorId, copy.id);
+      const observation = await analyzeSensorFrame(row.obs.sensorId, copy.id, { force: true });
       const [state] = await db.select().from(schema.sensorStates).where(eq(schema.sensorStates.sensorId, row.obs.sensorId));
       const [sensor] = await db.select().from(schema.sensors).where(eq(schema.sensors.id, row.obs.sensorId));
       return { observation, state: publicState(sensor!, state ?? null) };

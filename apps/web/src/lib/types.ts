@@ -1,5 +1,6 @@
 import type {
   CameraStatus,
+  ChangeDetectionLevel,
   ConnectionType,
   DeliveryMode,
   DeliveryStatus,
@@ -99,6 +100,7 @@ export interface Sensor {
   intervalSeconds: number;
   includeFullImageContext: boolean;
   useExamples: boolean;
+  changeDetection: ChangeDetectionLevel;
   stabilization: StabilizationConfig;
   enabled: boolean;
   state: SensorState;

@@ -187,7 +187,7 @@ export function cameraRoutes(app: FastifyInstance) {
       await db.update(schema.sensors).set({ lastAnalysisRequestedAt: new Date() }).where(inArray(schema.sensors.id, sensors.map((s) => s.id)));
     }
     // Each sensor is analyzed independently; one failure doesn't affect the others.
-    const observations = await Promise.all(sensors.map((s) => analyzeSensorFrame(s.id, frame.id).catch(() => null)));
+    const observations = await Promise.all(sensors.map((s) => analyzeSensorFrame(s.id, frame.id, { force: true }).catch(() => null)));
     return { frame: frameMeta(frame), observations: observations.filter(Boolean) };
   });
 
@@ -200,7 +200,7 @@ export function cameraRoutes(app: FastifyInstance) {
       if (!Buffer.isBuffer(req.body)) throw badRequest('Skicka bilden som binär data (image/jpeg, image/png eller image/webp)');
       const frame = await ingestFrame(camera, req.body, 'upload');
       const sensors = await db.select().from(schema.sensors).where(and(eq(schema.sensors.cameraId, camera.id), eq(schema.sensors.enabled, true)));
-      const observations = await Promise.all(sensors.map((s) => analyzeSensorFrame(s.id, frame.id).catch(() => null)));
+      const observations = await Promise.all(sensors.map((s) => analyzeSensorFrame(s.id, frame.id, { force: true }).catch(() => null)));
       return { frame: frameMeta(frame), observations: observations.filter(Boolean) };
     },
   );

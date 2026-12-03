@@ -313,12 +313,13 @@ export function SensorDetailPage() {
                         <span className="font-medium">{o.value === null ? '–' : formatSensorValue(s, o.value)}</span>
                         <Badge variant={observationStatusMeta[o.status].variant}>{observationStatusMeta[o.status].label}</Badge>
                         {o.simulated && <Badge variant="demo">Simulerad</Badge>}
+                        {o.modelId === 'oförändrad bild' && <Badge variant="neutral">Oförändrad – ingen AI</Badge>}
                         {o.causedTransition && <Badge>Statusändring</Badge>}
                       </div>
                       <p className="mt-0.5 text-xs text-muted-foreground">{o.reason}</p>
                       <p className="mt-0.5 text-[11px] text-muted-foreground">
                         {formatDateTime(o.observedAt)} · läge: {o.stateStatus === 'confirmed' ? formatSensorValue(s, o.stateValue) : (o.stateStatus ?? '–')}
-                        {o.modelId ? ` · ${o.modelId}` : ''}
+                        {o.modelId && o.modelId !== 'oförändrad bild' ? ` · ${o.modelId}` : ''}
                         {o.processingDurationMs ? ` · ${o.processingDurationMs} ms` : ''}
                       </p>
                     </div>

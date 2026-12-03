@@ -33,7 +33,7 @@ Also available: webhooks (tested), plus e-mail, SMS (Twilio), Slack, Teams, Disc
 
 ## Cost
 
-You pay only OpenAI. With `gpt-5-mini`, one analysis costs about $0.0007, so analyzing every minute is roughly $1/day per sensor. Cameras can also run in manual mode (only *Analysera nu*), which is practically free.
+You pay only OpenAI. With `gpt-5-mini`, one analysis costs about $0.0007. Before each analysis Veyra compares the picture with the last analyzed one locally (free), and if nothing has changed it reuses the answer instead of calling the AI (still at least once an hour). A quiet camera checked every minute therefore costs far less than $1/day. Cameras can also run in manual mode (only *Analysera nu*).
 
 ## API
 

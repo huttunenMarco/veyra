@@ -11,8 +11,9 @@ import {
 import { db, schema } from '../db/client';
 import { errorMessage } from '../lib/errors';
 import { enqueueAutomation } from '../queue';
-import { estimateCostUsd, getVisionProvider } from '../vision';
+import { estimateCostUsd, getVisionProvider, visionSettings } from '../vision';
 import type { VisionAnalysisResult, VisionExample } from '../vision/provider';
+import { analysisContextKey, imageFingerprint, isUnchanged, MAX_REUSE_MS } from './change';
 import { contextImage, cropZone } from './crop';
 import { createEvent } from './events';
 import { examplesForVision } from './examples';
@@ -78,7 +79,8 @@ export async function recordUsage(organizationId: string, sensorId: string | nul
 export async function analyzeSensorFrame(
   sensorId: string,
   frameId: string,
-  opts: { observedAt?: Date } = {},
+  /** `force`: always ask the AI, skipping the change check (e.g. "Analysera nu"). */
+  opts: { observedAt?: Date; force?: boolean } = {},
 ): Promise<Observation | null> {
   const [row] = await db
     .select({ sensor: schema.sensors, zone: schema.zones })
@@ -97,12 +99,48 @@ export async function analyzeSensorFrame(
   const [frame] = await db.select().from(schema.cameraFrames).where(eq(schema.cameraFrames.id, frameId));
   if (!frame || frame.cameraId !== sensor.cameraId) return null;
 
-  let result: VisionAnalysisResult;
+  let result: VisionAnalysisResult | null = null;
+  let reused = false;
+  let fingerprint: string | null = null;
+  // Simulated results cost nothing, so there's nothing to save.
+  const checkChange = sensor.changeDetection !== 'off' && (await visionSettings()).provider !== 'mock';
   if (zone && !zone.enabled) {
     result = { value: null, status: 'unavailable', reason: 'Zonen är inaktiverad', modelId: 'none', simulated: false, durationMs: 0 };
   } else {
     const image = await readFrame(frame);
-    result = await runVision(image, {
+    if (checkChange) {
+      const started = Date.now();
+      const key = analysisContextKey({
+        instruction: sensor.instruction,
+        outputType: sensor.outputType,
+        outputConfig: sensor.outputConfig,
+        includeFullImageContext: sensor.includeFullImageContext,
+        geometry: zone?.geometry ?? null,
+      });
+      fingerprint = await imageFingerprint(image, zone?.geometry ?? null, key).catch(() => null);
+      const [state] = await db.select().from(schema.sensorStates).where(eq(schema.sensorStates.sensorId, sensor.id));
+      const age = state?.refAnalyzedAt ? frame.capturedAt.getTime() - state.refAnalyzedAt.getTime() : Infinity;
+      if (
+        !opts.force &&
+        fingerprint &&
+        state?.refFingerprint &&
+        state.refValue !== null &&
+        age >= 0 &&
+        age < MAX_REUSE_MS &&
+        isUnchanged(sensor.changeDetection, state.refFingerprint, fingerprint)
+      ) {
+        reused = true;
+        result = {
+          value: state.refValue,
+          status: 'confirmed',
+          reason: 'Bilden har inte ändrats sedan senaste AI-analysen, så svaret återanvänds (ingen kostnad).',
+          modelId: 'oförändrad bild',
+          simulated: false,
+          durationMs: Date.now() - started,
+        };
+      }
+    }
+    result ??= await runVision(image, {
       spec: { outputType: sensor.outputType, outputConfig: sensor.outputConfig },
       instruction: sensor.instruction,
       sensorId: sensor.id,
@@ -112,9 +150,9 @@ export async function analyzeSensorFrame(
     });
   }
 
-  await recordUsage(sensor.organizationId, sensor.id, result);
+  if (!reused) await recordUsage(sensor.organizationId, sensor.id, result);
 
-  return recordObservation(sensor, {
+  const observation = await recordObservation(sensor, {
     frame,
     value: result.value,
     status: result.status,
@@ -126,6 +164,16 @@ export async function analyzeSensorFrame(
     processingDurationMs: result.durationMs,
     observedAt: opts.observedAt ?? frame.capturedAt,
   });
+
+  if (checkChange && !reused) {
+    // Only a clear AI answer may be reused later; anything else makes the next image go to the AI.
+    const ok = result.status === 'confirmed' && result.value !== null && !result.simulated && fingerprint;
+    await db
+      .update(schema.sensorStates)
+      .set(ok ? { refFingerprint: fingerprint, refValue: result.value, refAnalyzedAt: frame.capturedAt } : { refFingerprint: null, refValue: null, refAnalyzedAt: null })
+      .where(eq(schema.sensorStates.sensorId, sensor.id));
+  }
+  return observation;
 }
 
 export interface ObservationInput {

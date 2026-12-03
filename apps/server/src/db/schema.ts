@@ -13,6 +13,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import type {
   CameraStatus,
+  ChangeDetectionLevel,
   ConnectionType,
   DeliveryMode,
   DeliveryStatus,
@@ -191,6 +192,7 @@ export const sensors = pgTable(
     includeFullImageContext: boolean('include_full_image_context').notNull().default(false),
     /** Send the sensor's labeled reference images with each analysis (if any exist). */
     useExamples: boolean('use_examples').notNull().default(true),
+    changeDetection: text('change_detection').$type<ChangeDetectionLevel>().notNull().default('normal'),
     stabilization: jsonb('stabilization').$type<StabilizationConfig>().notNull(),
     enabled: boolean('enabled').notNull().default(true),
     lastAnalysisRequestedAt: ts('last_analysis_requested_at'),
@@ -243,6 +245,10 @@ export const sensorStates = pgTable('sensor_states', {
   consecutiveFailures: integer('consecutive_failures').notNull().default(0),
   consecutiveUncertain: integer('consecutive_uncertain').notNull().default(0),
   lastChangedAt: ts('last_changed_at'),
+  /** Fingerprint and answer of the last image the AI actually analyzed (for the change check). */
+  refFingerprint: text('ref_fingerprint'),
+  refValue: jsonb('ref_value').$type<SensorValue | null>(),
+  refAnalyzedAt: ts('ref_analyzed_at'),
   updatedAt: ts('updated_at').notNull().defaultNow(),
 });
 

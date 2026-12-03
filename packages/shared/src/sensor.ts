@@ -3,6 +3,13 @@ import { z } from 'zod';
 export const outputTypes = ['boolean', 'enum', 'number'] as const;
 export type OutputType = (typeof outputTypes)[number];
 
+/**
+ * Local "has the picture changed?" check before calling the AI. `off` always analyzes;
+ * `sensitive` reacts to smaller changes than `normal`.
+ */
+export const changeDetectionLevels = ['off', 'normal', 'sensitive'] as const;
+export type ChangeDetectionLevel = (typeof changeDetectionLevels)[number];
+
 export const observationStatuses = ['confirmed', 'uncertain', 'unavailable'] as const;
 export type ObservationStatus = (typeof observationStatuses)[number];
 
@@ -58,6 +65,7 @@ export const sensorInputSchema = z
     includeFullImageContext: z.boolean().default(false),
     /** Use the sensor's labeled reference images, if any exist. */
     useExamples: z.boolean().default(true),
+    changeDetection: z.enum(changeDetectionLevels).default('normal'),
     enabled: z.boolean().default(true),
     stabilization: stabilizationSchema,
   })
